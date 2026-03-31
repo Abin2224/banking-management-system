@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h1>👑 Admin Dashboard</h1>
+<h3>Super Administrator — All Branches Access</h3>
+<div class="dashboard-grid">
+    <a href="{{ url_for('view_all_branches') }}" class="dashboard-card admin-card">
+        <div class="card-icon">🏢</div>
+        <div class="card-title">All Branches</div>
+    </a>
+    <a href="{{ url_for('view_all_customers') }}" class="dashboard-card admin-card">
+        <div class="card-icon">👥</div>
+        <div class="card-title">All Customers</div>
+    </a>
+    <a href="{{ url_for('view_all_loans') }}" class="dashboard-card admin-card">
+        <div class="card-icon">📋</div>
+        <div class="card-title">All Loans</div>
+    </a>
+    <a href="{{ url_for('overall_report') }}" class="dashboard-card admin-card">
+        <div class="card-icon">📊</div>
+        <div class="card-title">Overall Report</div>
+    </a>
+    <a href="{{ url_for('add_branch') }}" class="dashboard-card admin-card">
+        <div class="card-icon">➕</div>
+        <div class="card-title">Add Branch</div>
+    </a>
+    <a href="{{ url_for('add_manager') }}" class="dashboard-card admin-card">
+        <div class="card-icon">👤</div>
+        <div class="card-title">Add Manager</div>
+    </a>
+    <a href="{{ url_for('view_activity_log') }}" class="dashboard-card admin-card">
+        <div class="card-icon">📝</div>
+        <div class="card-title">Activity Log</div>
+    </a>
+</div>
+{% endblock %}

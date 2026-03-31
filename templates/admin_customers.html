@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}All Customers{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>👥 All Customers</h1>
+
+<div class="filter-bar">
+    <form method="GET" class="filter-form">
+        <label>Filter by Branch:</label>
+        <select name="branch_id" onchange="this.form.submit()">
+            <option value="all" {{ 'selected' if selected_branch == 'all' else '' }}>
+                All Branches
+            </option>
+            {% for b in branches %}
+            <option value="{{ b.branch_id }}" 
+                {{ 'selected' if selected_branch|string == b.branch_id|string else '' }}>
+                {{ b.branch_name }}
+            </option>
+            {% endfor %}
+        </select>
+    </form>
+    <span class="filter-count">Showing {{ customers|length }} customer(s)</span>
+</div>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>DOB</th>
+            <th>Branch</th>
+            <th>Account #</th>
+            <th>Type</th>
+            <th>Balance</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for c in customers %}
+        <tr class="{{ 'frozen-row' if c.status == 'frozen' else '' }}">
+            <td>{{ c.customer_id }}</td>
+            <td>{{ c.name }}</td>
+            <td>{{ c.date_of_birth }}</td>
+            <td>{{ c.branch_name }}</td>
+            <td>{{ c.account_number }}</td>
+            <td>{{ c.type_name }}</td>
+            <td>₹{{ "%.2f"|format(c.balance) }}</td>
+            <td>
+                {% if c.status == 'frozen' %}
+                    <span class="status-frozen">🔒 Frozen</span>
+                {% else %}
+                    <span class="status-active">✅ Active</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}All Branches{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>🏢 All Branches</h1>
+<table>
+    <thead>
+        <tr>
+            <th>Branch ID</th>
+            <th>Branch Name</th>
+            <th>City</th>
+            <th>Customers</th>
+            <th>Accounts</th>
+            <th>Total Deposits</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for b in branches %}
+        <tr>
+            <td>{{ b.branch_id }}</td>
+            <td>{{ b.branch_name }}</td>
+            <td>{{ b.city }}</td>
+            <td>{{ b.customers }}</td>
+            <td>{{ b.accounts }}</td>
+            <td>₹{{ "%.2f"|format(b.total_deposits) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

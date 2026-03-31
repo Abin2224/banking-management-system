@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Activity Log (NoSQL){% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📝 Activity Log</h1>
+
+{% if logs %}
+<table>
+    <thead>
+        <tr>
+            <th>Timestamp</th>
+            <th>Action</th>
+            <th>User</th>
+            <th>Details</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for log in logs %}
+        <tr>
+            <td>{{ log.timestamp }}</td>
+            <td>
+                {% if log.action == 'LOGIN' %}
+                    <span class="log-login">🔑 {{ log.action }}</span>
+                {% elif log.action == 'LOGOUT' %}
+                    <span class="log-logout">🚪 {{ log.action }}</span>
+                {% elif log.action == 'DEPOSIT' %}
+                    <span class="log-deposit">📥 {{ log.action }}</span>
+                {% elif log.action == 'WITHDRAWAL' %}
+                    <span class="log-withdraw">📤 {{ log.action }}</span>
+                {% elif log.action == 'TRANSFER' %}
+                    <span class="log-transfer">🔄 {{ log.action }}</span>
+                {% elif log.action == 'FREEZE_ACCOUNT' %}
+                    <span class="log-freeze">🔒 {{ log.action }}</span>
+                {% elif log.action == 'UNFREEZE_ACCOUNT' %}
+                    <span class="log-unfreeze">🔓 {{ log.action }}</span>
+                {% elif log.action == 'NEW_REGISTRATION' %}
+                    <span class="log-register">🆕 {{ log.action }}</span>
+                {% elif log.action == 'ADD_BRANCH' %}
+                    <span class="log-branch">🏢 {{ log.action }}</span>
+                {% elif log.action == 'ADD_MANAGER' %}
+                    <span class="log-manager">👤 {{ log.action }}</span>
+                {% elif log.action == 'CLOSE_ACCOUNT' %}
+                    <span class="log-close">🚫 {{ log.action }}</span>
+                {% else %}
+                    {{ log.action }}
+                {% endif %}
+            </td>
+            <td>{{ log.username }}</td>
+            <td class="log-details">
+                {% for key, value in log.items() %}
+                    {% if key not in ['timestamp', 'action', 'username'] %}
+                        <span class="detail-tag">{{ key }}: {{ value }}</span>
+                    {% endif %}
+                {% endfor %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty-message">No activity logged yet. Start using the system!</p>
+{% endif %}
+{% endblock %}

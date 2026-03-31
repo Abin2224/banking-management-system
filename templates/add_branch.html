@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Add Branch{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>🏢 Add New Branch</h1>
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label>Branch Name</label>
+        <input type="text" name="branch_name" required placeholder="e.g., Indiranagar Branch">
+    </div>
+    <div class="form-group">
+        <label>City</label>
+        <input type="text" name="city" required placeholder="e.g., Bangalore">
+    </div>
+    <button type="submit" class="btn btn-primary">Add Branch</button>
+</form>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}All Loans{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📋 All Loans (All Branches) - View Only</h1>
+<table>
+    <thead>
+        <tr>
+            <th>Loan ID</th>
+            <th>Customer</th>
+            <th>Branch</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Interest</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for loan in loans %}
+        <tr>
+            <td>{{ loan.loan_id }}</td>
+            <td>{{ loan.name }}</td>
+            <td>{{ loan.branch_name }}</td>
+            <td>{{ loan.loan_type }}</td>
+            <td>₹{{ "%.2f"|format(loan.amount) }}</td>
+            <td>{{ loan.interest_rate }}%</td>
+            <td>
+                {% if loan.status == 'approved' %}
+                    <span class="status-active">✅ Approved</span>
+                {% elif loan.status == 'rejected' %}
+                    <span class="status-frozen">❌ Rejected</span>
+                {% else %}
+                    <span class="status-pending">⏳ Pending</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

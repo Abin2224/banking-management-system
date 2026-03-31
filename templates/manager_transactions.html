@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Branch Transactions{% endblock %}
+{% block content %}
+<a href="{{ url_for('manager_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📜 Branch Transactions</h1>
+{% if transactions %}
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Date</th>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Account</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for t in transactions %}
+        <tr>
+            <td>{{ t.transaction_id }}</td>
+            <td>{{ t.date }}</td>
+            <td>{{ t.name }}</td>
+            <td>{{ t.transaction_type }}</td>
+            <td>₹{{ "%.2f"|format(t.amount) }}</td>
+            <td>{{ t.account_number }}</td>
+            <td><span class="status-active">{{ t.status }}</span></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty-message">No transactions found.</p>
+{% endif %}
+{% endblock %}

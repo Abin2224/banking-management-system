@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Close Account{% endblock %}
+{% block content %}
+<a href="{{ url_for('manager_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>🚫 Close Account</h1>
+
+<div class="alert alert-error">
+    ⚠️ Account can only be closed if balance is ₹0.00 and no pending loans exist.
+    This action cannot be undone.
+</div>
+
+<h3>Branch Accounts</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Account #</th>
+            <th>Customer</th>
+            <th>Balance</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for acc in accounts %}
+        <tr>
+            <td>{{ acc.account_number }}</td>
+            <td>{{ acc.name }}</td>
+            <td>₹{{ "%.2f"|format(acc.balance) }}</td>
+            <td>
+                {% if acc.status == 'frozen' %}
+                    <span class="status-frozen">🔒 Frozen</span>
+                {% else %}
+                    <span class="status-active">✅ Active</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h3>Close an Account</h3>
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label>Select Account to Close</label>
+        <select name="account_number" required>
+            <option value="">-- Select Account --</option>
+            {% for acc in accounts %}
+                <option value="{{ acc.account_number }}"
+                    {{ 'disabled' if acc.balance > 0 else '' }}>
+                    #{{ acc.account_number }} - {{ acc.name }} - ₹{{ "%.2f"|format(acc.balance) }}
+                    {{ '(Withdraw balance first)' if acc.balance > 0 else '(Ready to close)' }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-reject" onclick="return confirm('Are you sure? This cannot be undone.')">Close Account Permanently</button>
+</form>
+{% endblock %}

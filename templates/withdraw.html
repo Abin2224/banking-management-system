@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Withdraw{% endblock %}
+{% block content %}
+<a href="{{ url_for('customer_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📤 Withdraw Money</h1>
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label>Select Account</label>
+        <select name="account_number" required>
+            <option value="">-- Choose Account --</option>
+            {% for acc in accounts %}
+                <option value="{{ acc.account_number }}"
+                    {{ 'disabled' if acc.status == 'frozen' else '' }}>
+                    Account #{{ acc.account_number }} - Balance: ₹{{ "%.2f"|format(acc.balance) }}
+                    {{ '(FROZEN)' if acc.status == 'frozen' else '' }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Amount (₹)</label>
+        <input type="number" name="amount" step="0.01" min="1" required placeholder="Enter amount">
+    </div>
+    <button type="submit" class="btn btn-primary">Withdraw</button>
+</form>
+{% endblock %}

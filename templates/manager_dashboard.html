@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Manager Dashboard{% endblock %}
+{% block content %}
+<h1>Welcome, {{ manager.employee_name }}!</h1>
+<h3>Branch: {{ manager.branch_name }}</h3>
+
+{% if frozen_count > 0 %}
+<div class="alert alert-error">
+    ⚠️ {{ frozen_count }} account(s) currently frozen in your branch
+</div>
+{% endif %}
+
+<div class="dashboard-grid">
+    <a href="{{ url_for('view_branch_customers') }}" class="dashboard-card manager-card">
+        <div class="card-icon">👥</div>
+        <div class="card-title">Branch Customers</div>
+    </a>
+    <a href="{{ url_for('freeze_account') }}" class="dashboard-card manager-card">
+        <div class="card-icon">🔒</div>
+        <div class="card-title">Freeze/Unfreeze</div>
+    </a>
+    <a href="{{ url_for('manage_loans') }}" class="dashboard-card manager-card">
+        <div class="card-icon">📋</div>
+        <div class="card-title">Manage Loans</div>
+    </a>
+    <a href="{{ url_for('view_branch_transactions') }}" class="dashboard-card manager-card">
+        <div class="card-icon">📜</div>
+        <div class="card-title">Transactions</div>
+    </a>
+    <a href="{{ url_for('branch_report') }}" class="dashboard-card manager-card">
+        <div class="card-icon">📊</div>
+        <div class="card-title">Branch Report</div>
+    </a>
+    <a href="{{ url_for('close_account') }}" class="dashboard-card manager-card">
+        <div class="card-icon">🚫</div>
+        <div class="card-title">Close Account</div>
+    </a>
+</div>
+{% endblock %}

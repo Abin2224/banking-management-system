@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Check Balance{% endblock %}
+{% block content %}
+<a href="{{ url_for('customer_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>💰 Your Accounts</h1>
+<table>
+    <thead>
+        <tr>
+            <th>Account Number</th>
+            <th>Type</th>
+            <th>Branch</th>
+            <th>Balance</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for acc in accounts %}
+        <tr class="{{ 'frozen-row' if acc.status == 'frozen' else '' }}">
+            <td>{{ acc.account_number }}</td>
+            <td>{{ acc.type_name }}</td>
+            <td>{{ acc.branch_name }}</td>
+            <td>₹{{ "%.2f"|format(acc.balance) }}</td>
+            <td>
+                {% if acc.status == 'frozen' %}
+                    <span class="status-frozen">🔒 FROZEN</span>
+                    <div class="freeze-info">
+                        <strong>Reason:</strong> {{ acc.freeze_reason }}<br>
+                        <strong>Date:</strong> {{ acc.frozen_date }}
+                    </div>
+                {% else %}
+                    <span class="status-active">✅ Active</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

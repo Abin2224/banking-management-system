@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Add Manager{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>👤 Add New Branch Manager</h1>
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label>Manager Name</label>
+        <input type="text" name="emp_name" required placeholder="Full name">
+    </div>
+    <div class="form-group">
+        <label>Assign to Branch</label>
+        <select name="branch_id" required>
+            <option value="">-- Select Branch --</option>
+            {% for b in branches %}
+                <option value="{{ b.branch_id }}"
+                    {{ 'disabled' if b.branch_id in managed_branches else '' }}>
+                    {{ b.branch_name }} ({{ b.city }})
+                    {{ '— Already has manager' if b.branch_id in managed_branches else '' }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Login Username</label>
+        <input type="text" name="username" required placeholder="Choose username" minlength="3">
+    </div>
+    <div class="form-group">
+        <label>Login Password</label>
+        <input type="password" name="password" required placeholder="Choose password" minlength="4">
+    </div>
+    <button type="submit" class="btn btn-primary">Add Manager</button>
+</form>
+{% endblock %}

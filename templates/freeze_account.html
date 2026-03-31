@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Freeze/Unfreeze Account{% endblock %}
+{% block content %}
+<a href="{{ url_for('manager_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>🔒 Freeze / Unfreeze Account</h1>
+
+<h3>Branch Accounts</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Account #</th>
+            <th>Customer</th>
+            <th>Balance</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for acc in accounts %}
+        <tr class="{{ 'frozen-row' if acc.status == 'frozen' else '' }}">
+            <td>{{ acc.account_number }}</td>
+            <td>{{ acc.name }}</td>
+            <td>₹{{ "%.2f"|format(acc.balance) }}</td>
+            <td>
+                {% if acc.status == 'frozen' %}
+                    <span class="status-frozen">🔒 Frozen</span>
+                {% else %}
+                    <span class="status-active">✅ Active</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h3>Take Action</h3>
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label>Account Number</label>
+        <select name="account_number" required>
+            <option value="">-- Select Account --</option>
+            {% for acc in accounts %}
+                <option value="{{ acc.account_number }}">
+                    #{{ acc.account_number }} - {{ acc.name }} ({{ acc.status }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Action</label>
+        <select name="action" required>
+            <option value="freeze">🔒 Freeze Account</option>
+            <option value="unfreeze">🔓 Unfreeze Account</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Reason</label>
+        <textarea name="reason" required placeholder="Enter reason for freezing/unfreezing"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Submit</button>
+</form>
+{% endblock %}

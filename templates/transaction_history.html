@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Transaction History{% endblock %}
+{% block content %}
+<a href="{{ url_for('customer_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📜 Transaction History</h1>
+
+{% if frozen_accounts %}
+<div class="alert alert-error">
+    🔒 The following accounts are currently FROZEN:
+    {% for fa in frozen_accounts %}
+        Account #{{ fa.account_number }}
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if transactions %}
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Amount</th>
+            <th>Account</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for t in transactions %}
+        <tr>
+            <td>{{ t.transaction_id }}</td>
+            <td>{{ t.date }}</td>
+            <td>{{ t.transaction_type }}</td>
+            <td>₹{{ "%.2f"|format(t.amount) }}</td>
+            <td>{{ t.account_number }}</td>
+            <td><span class="status-active">{{ t.status }}</span></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty-message">No transactions found.</p>
+{% endif %}
+
+{% if freeze_history %}
+<h2 class="freeze-history-title">🔒 Account Freeze / Unfreeze History</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Account #</th>
+            <th>Reason</th>
+            <th>By</th>
+            <th>Date & Time</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for f in freeze_history %}
+        {% if f.unfrozen_date %}
+        <tr>
+            <td>{{ f.account_number }}</td>
+            <td>{{ f.freeze_reason }}</td>
+            <td>{{ f.employee_name }}</td>
+            <td>{{ f.unfrozen_date }}</td>
+            <td><span class="status-active">✅ Unfrozen</span></td>
+        </tr>
+        <tr class="frozen-row">
+            <td>{{ f.account_number }}</td>
+            <td>{{ f.freeze_reason }}</td>
+            <td>{{ f.employee_name }}</td>
+            <td>{{ f.frozen_date }}</td>
+            <td><span class="status-frozen">🔒 Frozen</span></td>
+        </tr>
+        {% else %}
+        <tr class="frozen-row">
+            <td>{{ f.account_number }}</td>
+            <td>{{ f.freeze_reason }}</td>
+            <td>{{ f.employee_name }}</td>
+            <td>{{ f.frozen_date }}</td>
+            <td><span class="status-frozen">🔒 Frozen</span></td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}

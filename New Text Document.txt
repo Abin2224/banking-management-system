@@ -1,0 +1,82 @@
+First installed the python backend support
+		pip install flask mysql-connector-python
+		python.exe -m pip install --upgrade pip
+
+About cursor :
+Think of it like this:
+
+DATABASE is a library 📚
+CONNECTION is you entering the library 🚪
+CURSOR is your hand that picks up books 🤚
+
+conn = get_db()          # You enter the library
+cursor = conn.cursor()   # You extend your hand
+cursor.execute("SELECT..")  # Your hand picks a book
+result = cursor.fetchall()  # You read what's in it
+cursor.close()           # You put your hand down
+conn.close()             # You leave the library
+
+WITHOUT cursor → You cannot execute ANY query
+It IS absolutely necessary in Python database programming
+
+BUT in your theory syllabus, "cursor" means something 
+slightly different (used in PL/SQL procedures to iterate 
+row by row). Don't confuse the two.
+
+For viva, just say:
+"Cursor is an object that lets us execute SQL queries 
+ from Python and fetch the result
+
+
+
+loan status should contain the approved loans we have to repay the amount right? so it should show the remaning loan amount and the option to repay from existing accounts. interest rate calculated total remaining amount
+The transaction history should show whether the account was frozen or not
+Customer should be able to request to freeze their account incase of things like credit card being stolen or something.
+new users addition login/sighnup or create account
+filter option for the admin admin
+
+for deleting the sample branch and manager added
+
+USE banking_system;
+
+-- Step 1: Find the emp_id and branch_id you want to delete
+SELECT e.emp_id, e.employee_name, e.branch_id, b.branch_name, u.login_id, u.username
+FROM employee e
+JOIN branch b ON e.branch_id = b.branch_id
+JOIN user_login u ON e.emp_id = u.emp_id
+WHERE e.emp_id = 7;
+-- Change 7 to whatever your emp_id is
+
+-- Step 2: Delete in correct order (child first, then parent)
+
+-- First: Delete login (depends on employee)
+DELETE FROM user_login WHERE emp_id = 7;
+
+-- Second: Delete employee (depends on branch)
+DELETE FROM employee WHERE emp_id = 7;
+
+-- Third: Delete branch (only if NO other employees/customers/accounts reference it)
+-- Check first:
+SELECT * FROM customer WHERE branch_id = 5;  -- Change 5 to your branch_id
+SELECT * FROM account WHERE branch_id = 5;
+SELECT * FROM employee WHERE branch_id = 5;
+
+-- If all three return EMPTY results, then safe to delete:
+DELETE FROM branch WHERE branch_id = 5;
+
+-- Verify
+SELECT * FROM branch;
+SELECT * FROM employee;
+SELECT * FROM user_login WHERE role = 'manager';
+
+
+
+
+
+
+
+
+
+
+
+

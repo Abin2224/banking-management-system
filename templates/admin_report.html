@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Overall Report{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📊 Overall Bank Report</h1>
+<div class="report-grid">
+    <div class="report-card">
+        <div class="report-number">{{ total_customers.total }}</div>
+        <div class="report-label">Total Customers</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">₹{{ "%.2f"|format(deposits.total or 0) }}</div>
+        <div class="report-label">Total Deposits</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">₹{{ "%.2f"|format(deposits.average or 0) }}</div>
+        <div class="report-label">Average Balance</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">{{ loans.total or 0 }}</div>
+        <div class="report-label">Approved Loans</div>
+    </div>
+</div>
+
+<h3>Branch-wise Breakdown</h3>
+<table>
+    <thead>
+        <tr>
+            <th>Branch</th>
+            <th>Customers</th>
+            <th>Total Deposits</th>
+            <th>Approved Loans</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for b in branch_breakdown %}
+        <tr>
+            <td>{{ b.branch_name }}</td>
+            <td>{{ b.customers }}</td>
+            <td>₹{{ "%.2f"|format(b.deposits) }}</td>
+            <td>{{ b.approved_loans }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Branch Customers{% endblock %}
+{% block content %}
+<a href="{{ url_for('manager_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>👥 Branch Customers</h1>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>City</th>
+            <th>Account #</th>
+            <th>Type</th>
+            <th>Balance</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for c in customers %}
+        <tr class="{{ 'frozen-row' if c.status == 'frozen' else '' }}">
+            <td>{{ c.customer_id }}</td>
+            <td>{{ c.name }}</td>
+            <td>{{ c.city }}</td>
+            <td>{{ c.account_number }}</td>
+            <td>{{ c.type_name }}</td>
+            <td>₹{{ "%.2f"|format(c.balance) }}</td>
+            <td>
+                {% if c.status == 'frozen' %}
+                    <span class="status-frozen">🔒 Frozen</span>
+                {% else %}
+                    <span class="status-active">✅ Active</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

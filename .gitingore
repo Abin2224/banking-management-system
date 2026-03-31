@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.env
+venv/
+activity_log.json

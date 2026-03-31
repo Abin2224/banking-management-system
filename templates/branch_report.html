@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Branch Report{% endblock %}
+{% block content %}
+<a href="{{ url_for('manager_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📊 Branch Report</h1>
+<div class="report-grid">
+    <div class="report-card">
+        <div class="report-number">{{ stats.total_customers }}</div>
+        <div class="report-label">Total Customers</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">{{ account_stats.total_accounts }}</div>
+        <div class="report-label">Total Accounts</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">₹{{ "%.2f"|format(account_stats.total_deposits or 0) }}</div>
+        <div class="report-label">Total Deposits</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">₹{{ "%.2f"|format(account_stats.avg_balance or 0) }}</div>
+        <div class="report-label">Average Balance</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">₹{{ "%.2f"|format(account_stats.max_balance or 0) }}</div>
+        <div class="report-label">Highest Balance</div>
+    </div>
+    <div class="report-card">
+        <div class="report-number">₹{{ "%.2f"|format(account_stats.min_balance or 0) }}</div>
+        <div class="report-label">Lowest Balance</div>
+    </div>
+</div>
+
+<h3>Account Type Distribution</h3>
+<table>
+    <thead>
+        <tr><th>Account Type</th><th>Count</th></tr>
+    </thead>
+    <tbody>
+        {% for t in type_dist %}
+        <tr><td>{{ t.type_name }}</td><td>{{ t.count }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h3>Loan Summary</h3>
+<p>Approved Loans: {{ loan_stats.total_loans or 0 }}</p>
+<p>Total Loan Amount: ₹{{ "%.2f"|format(loan_stats.total_loan_amount or 0) }}</p>
+{% endblock %}
