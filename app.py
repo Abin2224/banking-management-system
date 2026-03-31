@@ -212,8 +212,7 @@ def check_balance():
 
 
 # ----- DEPOSIT -----
-# VIVA: Uses START TRANSACTION, UPDATE, INSERT, COMMIT
-# VIVA: If anything fails → ROLLBACK (atomicity)
+# VIVA: Only shows the form. All transaction logic moved to /api/deposit AJAX endpoint
 @app.route('/customer/deposit', methods=['GET', 'POST'])
 @login_required
 @role_required('customer')
@@ -230,65 +229,15 @@ def deposit():
     """, (session['customer_id'],))
     accounts = cursor.fetchall()
 
+    # POST is now handled by /api/deposit AJAX endpoint
     if request.method == 'POST':
-        account_number = int(request.form['account_number'])
-        amount = float(request.form['amount'])
-
-        # VIVA: Input validation
-        if amount <= 0:
-            flash('Amount must be positive', 'error')
-            conn.close()
-            return render_template('deposit.html', accounts=accounts)
-
-        # Check if account is frozen
-        cursor.execute(
-            "SELECT status FROM account WHERE account_number = %s",
-            (account_number,)
-        )
-        acc = cursor.fetchone()
-        if acc['status'] == 'frozen':
-            flash('This account is frozen. Contact your branch manager.', 'error')
-            conn.close()
-            return render_template('deposit.html', accounts=accounts)
-
-        try:
-            # VIVA: Transaction begins here
-            # VIVA: Two operations must BOTH succeed or BOTH fail
-
-            # Operation 1: Update balance
-            cursor.execute("""
-                UPDATE account SET balance = balance + %s
-                WHERE account_number = %s
-            """, (amount, account_number))
-
-            # Operation 2: Record the transaction
-            cursor.execute("""
-                INSERT INTO transaction_record (amount, transaction_type, status, account_number)
-                VALUES (%s, 'deposit', 'success', %s)
-            """, (amount, account_number))
-
-            # VIVA: COMMIT - makes both changes permanent
-            conn.commit()
-
-            log_activity('DEPOSIT', session['username'], {
-                'account_number': account_number,
-                'amount': amount
-            })
-
-            flash(f'₹{amount:.2f} deposited successfully!', 'success')
-
-        except Exception as e:
-            # VIVA: ROLLBACK - undoes ALL changes if anything fails
-            conn.rollback()
-            flash(f'Deposit failed: {str(e)}', 'error')
+        pass
 
     conn.close()
     return render_template('deposit.html', accounts=accounts)
 
-
 # ----- WITHDRAW -----
-# VIVA: Similar to deposit but checks sufficient balance first
-# VIVA: Uses SELECT ... FOR UPDATE for concurrency control
+# VIVA: Only shows the form. All transaction logic moved to /api/withdraw AJAX endpoint
 @app.route('/customer/withdraw', methods=['GET', 'POST'])
 @login_required
 @role_required('customer')
@@ -304,69 +253,15 @@ def withdraw():
     """, (session['customer_id'],))
     accounts = cursor.fetchall()
 
+    # POST is now handled by /api/withdraw AJAX endpoint
     if request.method == 'POST':
-        account_number = int(request.form['account_number'])
-        amount = float(request.form['amount'])
-
-        if amount <= 0:
-            flash('Amount must be positive', 'error')
-            conn.close()
-            return render_template('withdraw.html', accounts=accounts)
-
-        try:
-            # VIVA: SELECT ... FOR UPDATE locks the row
-            # VIVA: This prevents another transaction from reading/modifying
-            #       this row until we COMMIT or ROLLBACK
-            cursor.execute("""
-                SELECT balance, status FROM account
-                WHERE account_number = %s FOR UPDATE
-            """, (account_number,))
-            acc = cursor.fetchone()
-
-            if acc['status'] == 'frozen':
-                conn.rollback()
-                flash('This account is frozen. Contact your branch manager.', 'error')
-                conn.close()
-                return render_template('withdraw.html', accounts=accounts)
-
-            # VIVA: Consistency check - balance must not go negative
-            if acc['balance'] < amount:
-                conn.rollback()
-                flash(f'Insufficient balance. Available: ₹{acc["balance"]:.2f}', 'error')
-                conn.close()
-                return render_template('withdraw.html', accounts=accounts)
-
-            cursor.execute("""
-                UPDATE account SET balance = balance - %s
-                WHERE account_number = %s
-            """, (amount, account_number))
-
-            cursor.execute("""
-                INSERT INTO transaction_record (amount, transaction_type, status, account_number)
-                VALUES (%s, 'withdrawal', 'success', %s)
-            """, (amount, account_number))
-
-            conn.commit()
-
-            log_activity('WITHDRAWAL', session['username'], {
-                'account_number': account_number,
-                'amount': amount
-            })
-
-            flash(f'₹{amount:.2f} withdrawn successfully!', 'success')
-
-        except Exception as e:
-            conn.rollback()
-            flash(f'Withdrawal failed: {str(e)}', 'error')
+        pass
 
     conn.close()
     return render_template('withdraw.html', accounts=accounts)
 
-
 # ----- TRANSFER -----
-# VIVA: Most complex transaction - involves TWO accounts
-# VIVA: Debit sender + Credit receiver + Log = ALL or NOTHING
-# VIVA: Lock ordering prevents deadlock
+# VIVA: Only shows the form. All transaction logic moved to /api/transfer AJAX endpoint
 @app.route('/customer/transfer', methods=['GET', 'POST'])
 @login_required
 @role_required('customer')
@@ -382,107 +277,14 @@ def transfer():
     """, (session['customer_id'],))
     accounts = cursor.fetchall()
 
+    # POST is now handled by /api/transfer AJAX endpoint
     if request.method == 'POST':
-        from_account = int(request.form['from_account'])
-        to_account = int(request.form['to_account'])
-        amount = float(request.form['amount'])
-
-        if amount <= 0:
-            flash('Amount must be positive', 'error')
-            conn.close()
-            return render_template('transfer.html', accounts=accounts)
-
-        if from_account == to_account:
-            flash('Cannot transfer to same account', 'error')
-            conn.close()
-            return render_template('transfer.html', accounts=accounts)
-
-        try:
-            # VIVA: Check receiver account exists
-            cursor.execute(
-                "SELECT account_number, status FROM account WHERE account_number = %s",
-                (to_account,)
-            )
-            receiver = cursor.fetchone()
-            if not receiver:
-                flash('Destination account does not exist', 'error')
-                conn.close()
-                return render_template('transfer.html', accounts=accounts)
-
-            # VIVA: Lock ordering - always lock smaller account number first
-            # VIVA: This prevents DEADLOCK
-            first_lock = min(from_account, to_account)
-            second_lock = max(from_account, to_account)
-
-            cursor.execute(
-                "SELECT balance, status FROM account WHERE account_number = %s FOR UPDATE",
-                (first_lock,)
-            )
-            cursor.execute(
-                "SELECT balance, status FROM account WHERE account_number = %s FOR UPDATE",
-                (second_lock,)
-            )
-
-            # Check sender balance and status
-            cursor.execute(
-                "SELECT balance, status FROM account WHERE account_number = %s",
-                (from_account,)
-            )
-            sender = cursor.fetchone()
-
-            if sender['status'] == 'frozen':
-                conn.rollback()
-                flash('Your account is frozen. Contact branch manager.', 'error')
-                conn.close()
-                return render_template('transfer.html', accounts=accounts)
-
-            if sender['balance'] < amount:
-                conn.rollback()
-                flash(f'Insufficient balance. Available: ₹{sender["balance"]:.2f}', 'error')
-                conn.close()
-                return render_template('transfer.html', accounts=accounts)
-
-            # VIVA: Three operations - ALL must succeed
-            # Operation 1: Deduct from sender
-            cursor.execute(
-                "UPDATE account SET balance = balance - %s WHERE account_number = %s",
-                (amount, from_account)
-            )
-
-            # Operation 2: Add to receiver
-            cursor.execute(
-                "UPDATE account SET balance = balance + %s WHERE account_number = %s",
-                (amount, to_account)
-            )
-
-            # Operation 3: Log the transaction
-            cursor.execute("""
-                INSERT INTO transaction_record (amount, transaction_type, status, account_number)
-                VALUES (%s, 'transfer', 'success', %s)
-            """, (amount, from_account))
-
-            conn.commit()
-
-            log_activity('TRANSFER', session['username'], {
-                'from_account': from_account,
-                'to_account': to_account,
-                'amount': amount
-            })
-
-            flash(f'₹{amount:.2f} transferred successfully to account {to_account}!', 'success')
-
-        except Exception as e:
-            conn.rollback()
-            flash(f'Transfer failed: {str(e)}', 'error')
+        pass
 
     conn.close()
     return render_template('transfer.html', accounts=accounts)
 
-
 # ----- APPLY FOR LOAN -----
-# VIVA: Simple INSERT operation
-# VIVA: Loan status starts as 'pending', manager approves/rejects
-# VIVA: Checks if ALL accounts are frozen before allowing loan
 @app.route('/customer/loan', methods=['GET', 'POST'])
 @login_required
 @role_required('customer')
@@ -490,7 +292,7 @@ def apply_loan():
     conn = get_db()
     cursor = conn.cursor()
 
-    # Check if customer has any active (non-frozen) account
+    # Get customer accounts
     cursor.execute("""
         SELECT a.account_number, a.status
         FROM account a
@@ -499,21 +301,20 @@ def apply_loan():
     """, (session['customer_id'],))
     accounts = cursor.fetchall()
 
-    # Check if ALL accounts are frozen
-    all_frozen = all(acc['status'] == 'frozen' for acc in accounts)
+    # Check if all accounts are frozen
+    all_frozen = all(acc['status'] == 'frozen' for acc in accounts) if accounts else False
 
     if all_frozen:
-        # Get freeze reason to show customer
         cursor.execute("""
-            SELECT freeze_reason FROM account_freeze_log
+            SELECT freeze_reason
+            FROM account_freeze_log
             WHERE account_number = %s AND is_active = TRUE
-            ORDER BY frozen_date DESC LIMIT 1
+            ORDER BY frozen_date DESC
+            LIMIT 1
         """, (accounts[0]['account_number'],))
         freeze_info = cursor.fetchone()
         reason = freeze_info['freeze_reason'] if freeze_info else 'Contact your branch manager'
-
         conn.close()
-        flash(f'Your account is frozen. Reason: {reason}. Cannot apply for loan.', 'error')
         return render_template('apply_loan.html', frozen=True, reason=reason)
 
     if request.method == 'POST':
@@ -525,7 +326,6 @@ def apply_loan():
             conn.close()
             return render_template('apply_loan.html', frozen=False)
 
-        # Interest rates based on loan type
         rates = {
             'Home Loan': 8.50,
             'Personal Loan': 12.00,
@@ -534,7 +334,6 @@ def apply_loan():
         }
         interest_rate = rates.get(loan_type, 10.00)
 
-        # Get customer's branch
         cursor.execute(
             "SELECT branch_id FROM customer WHERE customer_id = %s",
             (session['customer_id'],)
@@ -543,12 +342,12 @@ def apply_loan():
 
         try:
             cursor.execute("""
-                INSERT INTO loan (loan_type, amount, interest_rate, status, branch_id, customer_id)
-                VALUES (%s, %s, %s, 'pending', %s, %s)
+                INSERT INTO loan (loan_type, amount, interest_rate, status, duration_years, paid_status, branch_id, customer_id)
+                VALUES (%s, %s, %s, 'pending', 2, 'unpaid', %s, %s)
             """, (loan_type, amount, interest_rate, cust['branch_id'], session['customer_id']))
 
             conn.commit()
-            flash('Loan application submitted! Waiting for manager approval.', 'success')
+            flash('Loan application submitted successfully! Waiting for manager approval.', 'success')
 
         except Exception as e:
             conn.rollback()
@@ -556,7 +355,6 @@ def apply_loan():
 
     conn.close()
     return render_template('apply_loan.html', frozen=False)
-
 
 # ----- VIEW LOAN STATUS -----
 @app.route('/customer/loan_status')
@@ -567,7 +365,7 @@ def loan_status():
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT loan_id, loan_type, amount, interest_rate, status
+        SELECT loan_id, loan_type, amount, interest_rate, status, duration_years, paid_status
         FROM loan
         WHERE customer_id = %s
         ORDER BY loan_id DESC
@@ -1329,10 +1127,349 @@ def view_activity_log():
 
     return render_template('activity_log.html', logs=all_logs)
 
+
+# =====================================================
+#         AJAX ENDPOINTS FOR CONCURRENCY DEMO
+# VIVA: These return JSON instead of HTML
+# VIVA: The frontend JavaScript handles the popup display
+# =====================================================
+
+DEMO_MODE = True  # Set to False after viva to remove delay
+
+@app.route('/api/deposit', methods=['POST'])
+@login_required
+@role_required('customer')
+def deposit_ajax():
+    import json
+    conn = get_db()
+    cursor = conn.cursor()
+
+    account_number = int(request.form['account_number'])
+    amount = float(request.form['amount'])
+
+    if amount <= 0:
+        conn.close()
+        return json.dumps({'status': 'error', 'message': 'Amount must be positive'})
+
+    try:
+        # VIVA: Lock the row — this is concurrency control
+        cursor.execute("""
+            SELECT balance, status FROM account
+            WHERE account_number = %s FOR UPDATE
+        """, (account_number,))
+        acc = cursor.fetchone()
+
+        if acc['status'] == 'frozen':
+            conn.rollback()
+            conn.close()
+            return json.dumps({'status': 'error', 'message': 'Account is frozen. Contact branch manager.'})
+
+        # VIVA: Artificial delay to demonstrate locking
+        if DEMO_MODE:
+            import time
+            time.sleep(5)
+
+        cursor.execute("""
+            UPDATE account SET balance = balance + %s
+            WHERE account_number = %s
+        """, (amount, account_number))
+
+        cursor.execute("""
+            INSERT INTO transaction_record (amount, transaction_type, status, account_number)
+            VALUES (%s, 'deposit', 'success', %s)
+        """, (amount, account_number))
+
+        conn.commit()
+        log_activity('DEPOSIT', session['username'], {
+            'account_number': account_number,
+            'amount': amount
+        })
+        conn.close()
+        return json.dumps({'status': 'success', 'message': f'₹{amount:.2f} deposited successfully!'})
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return json.dumps({'status': 'error', 'message': f'Deposit failed: {str(e)}'})
+
+
+@app.route('/api/withdraw', methods=['POST'])
+@login_required
+@role_required('customer')
+def withdraw_ajax():
+    import json
+    conn = get_db()
+    cursor = conn.cursor()
+
+    account_number = int(request.form['account_number'])
+    amount = float(request.form['amount'])
+
+    if amount <= 0:
+        conn.close()
+        return json.dumps({'status': 'error', 'message': 'Amount must be positive'})
+
+    try:
+        # VIVA: SELECT ... FOR UPDATE locks the row
+        cursor.execute("""
+            SELECT balance, status FROM account
+            WHERE account_number = %s FOR UPDATE
+        """, (account_number,))
+        acc = cursor.fetchone()
+
+        if acc['status'] == 'frozen':
+            conn.rollback()
+            conn.close()
+            return json.dumps({'status': 'error', 'message': 'Account is frozen. Contact branch manager.'})
+
+        if acc['balance'] < amount:
+            conn.rollback()
+            conn.close()
+            return json.dumps({'status': 'error', 'message': f'Insufficient balance. Available: ₹{acc["balance"]:.2f}'})
+
+        # VIVA: Delay to demonstrate concurrency
+        if DEMO_MODE:
+            import time
+            time.sleep(5)
+
+        cursor.execute("""
+            UPDATE account SET balance = balance - %s
+            WHERE account_number = %s
+        """, (amount, account_number))
+
+        cursor.execute("""
+            INSERT INTO transaction_record (amount, transaction_type, status, account_number)
+            VALUES (%s, 'withdrawal', 'success', %s)
+        """, (amount, account_number))
+
+        conn.commit()
+        log_activity('WITHDRAWAL', session['username'], {
+            'account_number': account_number,
+            'amount': amount
+        })
+        conn.close()
+        return json.dumps({'status': 'success', 'message': f'₹{amount:.2f} withdrawn successfully!'})
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return json.dumps({'status': 'error', 'message': f'Withdrawal failed: {str(e)}'})
+
+
+@app.route('/api/transfer', methods=['POST'])
+@login_required
+@role_required('customer')
+def transfer_ajax():
+    import json
+    conn = get_db()
+    cursor = conn.cursor()
+
+    from_account = int(request.form['from_account'])
+    to_account = int(request.form['to_account'])
+    amount = float(request.form['amount'])
+
+    if amount <= 0:
+        conn.close()
+        return json.dumps({'status': 'error', 'message': 'Amount must be positive'})
+
+    if from_account == to_account:
+        conn.close()
+        return json.dumps({'status': 'error', 'message': 'Cannot transfer to same account'})
+
+    try:
+        # Check receiver exists
+        cursor.execute(
+            "SELECT account_number, status FROM account WHERE account_number = %s",
+            (to_account,)
+        )
+        receiver = cursor.fetchone()
+        if not receiver:
+            conn.close()
+            return json.dumps({'status': 'error', 'message': 'Destination account does not exist'})
+
+        # VIVA: Lock ordering prevents deadlock
+        first_lock = min(from_account, to_account)
+        second_lock = max(from_account, to_account)
+
+        cursor.execute(
+            "SELECT balance, status FROM account WHERE account_number = %s FOR UPDATE",
+            (first_lock,)
+        )
+        cursor.execute(
+            "SELECT balance, status FROM account WHERE account_number = %s FOR UPDATE",
+            (second_lock,)
+        )
+
+        # Check sender
+        cursor.execute(
+            "SELECT balance, status FROM account WHERE account_number = %s",
+            (from_account,)
+        )
+        sender = cursor.fetchone()
+
+        if sender['status'] == 'frozen':
+            conn.rollback()
+            conn.close()
+            return json.dumps({'status': 'error', 'message': 'Your account is frozen. Contact branch manager.'})
+
+        if sender['balance'] < amount:
+            conn.rollback()
+            conn.close()
+            return json.dumps({'status': 'error', 'message': f'Insufficient balance. Available: ₹{sender["balance"]:.2f}'})
+
+        # VIVA: Delay for concurrency demo
+        if DEMO_MODE:
+            import time
+            time.sleep(5)
+
+        cursor.execute(
+            "UPDATE account SET balance = balance - %s WHERE account_number = %s",
+            (amount, from_account)
+        )
+        cursor.execute(
+            "UPDATE account SET balance = balance + %s WHERE account_number = %s",
+            (amount, to_account)
+        )
+        cursor.execute("""
+            INSERT INTO transaction_record (amount, transaction_type, status, account_number)
+            VALUES (%s, 'transfer', 'success', %s)
+        """, (amount, from_account))
+
+        conn.commit()
+        log_activity('TRANSFER', session['username'], {
+            'from_account': from_account,
+            'to_account': to_account,
+            'amount': amount
+        })
+        conn.close()
+        return json.dumps({'status': 'success', 'message': f'₹{amount:.2f} transferred to account {to_account} successfully!'})
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return json.dumps({'status': 'error', 'message': f'Transfer failed: {str(e)}'})
+
+
+# =====================================================
+#         CUSTOMER - PAY LOAN
+# =====================================================
+@app.route('/customer/pay_loan/<int:loan_id>', methods=['GET', 'POST'])
+@login_required
+@role_required('customer')
+def pay_loan(loan_id):
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # Get loan details
+    cursor.execute("""
+        SELECT loan_id, loan_type, amount, interest_rate, duration_years, status, paid_status, customer_id
+        FROM loan
+        WHERE loan_id = %s
+    """, (loan_id,))
+    loan = cursor.fetchone()
+
+    # Validate loan belongs to this customer
+    if not loan or loan['customer_id'] != session['customer_id']:
+        conn.close()
+        flash('Loan not found', 'error')
+        return redirect(url_for('loan_status'))
+
+    # Validate loan is approved and unpaid
+    if loan['status'] != 'approved' or loan['paid_status'] != 'unpaid':
+        conn.close()
+        flash('This loan cannot be paid', 'error')
+        return redirect(url_for('loan_status'))
+
+    # Calculate total payable using simple interest
+    principal = float(loan['amount'])
+    rate = float(loan['interest_rate'])
+    duration = int(loan['duration_years'])
+    interest_amount = (principal * rate * duration) / 100
+    total_payable = principal + interest_amount
+
+    # Get customer's accounts for dropdown
+    cursor.execute("""
+        SELECT a.account_number, a.balance, a.status
+        FROM account a
+        JOIN holds h ON a.account_number = h.account_number
+        WHERE h.customer_id = %s
+    """, (session['customer_id'],))
+    accounts = cursor.fetchall()
+
+    if request.method == 'POST':
+        account_number = int(request.form['account_number'])
+
+        try:
+            # Lock the account row
+            cursor.execute("""
+                SELECT balance, status FROM account
+                WHERE account_number = %s FOR UPDATE
+            """, (account_number,))
+            acc = cursor.fetchone()
+
+            # Check if frozen
+            if acc['status'] == 'frozen':
+                conn.rollback()
+                conn.close()
+                flash('This account is frozen. Contact branch manager.', 'error')
+                return render_template('pay_loan.html',
+                                       loan=loan,
+                                       interest_amount=interest_amount,
+                                       total_payable=total_payable,
+                                       accounts=accounts)
+
+            # Check sufficient balance
+            if acc['balance'] < total_payable:
+                conn.rollback()
+                conn.close()
+                flash(f'Insufficient balance. You need ₹{total_payable:.2f} but have ₹{acc["balance"]:.2f}', 'error')
+                return render_template('pay_loan.html',
+                                       loan=loan,
+                                       interest_amount=interest_amount,
+                                       total_payable=total_payable,
+                                       accounts=accounts)
+
+            # Deduct from account
+            cursor.execute("""
+                UPDATE account SET balance = balance - %s
+                WHERE account_number = %s
+            """, (total_payable, account_number))
+
+            # Mark loan as paid
+            cursor.execute("""
+                UPDATE loan SET paid_status = 'paid'
+                WHERE loan_id = %s
+            """, (loan_id,))
+
+            # Record transaction
+            cursor.execute("""
+                INSERT INTO transaction_record (amount, transaction_type, status, account_number)
+                VALUES (%s, 'loan_payment', 'success', %s)
+            """, (total_payable, account_number))
+
+            conn.commit()
+            log_activity('LOAN_PAYMENT', session['username'], {
+                'loan_id': loan_id,
+                'account_number': account_number,
+                'total_paid': total_payable
+            })
+            flash(f'Loan paid successfully! ₹{total_payable:.2f} deducted from account {account_number}.', 'success')
+            conn.close()
+            return redirect(url_for('loan_status'))
+
+        except Exception as e:
+            conn.rollback()
+            flash(f'Payment failed: {str(e)}', 'error')
+
+    conn.close()
+    return render_template('pay_loan.html',
+                           loan=loan,
+                           interest_amount=interest_amount,
+                           total_payable=total_payable,
+                           accounts=accounts)
+
 # =====================================================
 # RUN THE APPLICATION
 # VIVA: debug=True shows errors in browser (development only)
 # VIVA: In production, debug=False
-# =====================================================
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=5000, threaded=True)# =====================================================

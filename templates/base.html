@@ -17,6 +17,19 @@
         </div>
     </nav>
 
+    <!-- Transaction Popup Overlay -->
+    <div id="transaction-overlay" class="overlay" style="display:none;">
+        <div id="transaction-popup" class="popup-box popup-processing">
+            <div id="popup-icon" class="popup-icon">
+                <div class="spinner"></div>
+            </div>
+            <p id="popup-text" class="popup-text">Processing...</p>
+            <button id="popup-close" class="btn btn-primary" onclick="closePopup()" style="display:none;">
+                OK
+            </button>
+        </div>
+    </div>
+
     <div class="container">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -28,5 +41,7 @@
 
         {% block content %}{% endblock %}
     </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

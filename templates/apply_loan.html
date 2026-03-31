@@ -1,52 +1,33 @@
 {% extends 'base.html' %}
-{% block title %}All Loans{% endblock %}
+{% block title %}Apply for Loan{% endblock %}
 {% block content %}
-<a href="{{ url_for('admin_dashboard') }}" class="btn btn-back">← Back</a>
-<h1>📋 All Loans (All Branches)</h1>
-<table>
-    <thead>
-        <tr>
-            <th>Loan ID</th>
-            <th>Customer</th>
-            <th>Branch</th>
-            <th>Type</th>
-            <th>Amount</th>
-            <th>Interest</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for loan in loans %}
-        <tr>
-            <td>{{ loan.loan_id }}</td>
-            <td>{{ loan.name }}</td>
-            <td>{{ loan.branch_name }}</td>
-            <td>{{ loan.loan_type }}</td>
-            <td>₹{{ "%.2f"|format(loan.amount) }}</td>
-            <td>{{ loan.interest_rate }}%</td>
-            <td>
-                {% if loan.status == 'approved' %}
-                    <span class="status-active">✅ Approved</span>
-                {% elif loan.status == 'rejected' %}
-                    <span class="status-frozen">❌ Rejected</span>
-                {% else %}
-                    <span class="status-pending">⏳ Pending</span>
-                {% endif %}
-            </td>
-            <td>
-                {% if loan.status == 'pending' %}
-                <form method="POST" style="display:inline">
-                    <input type="hidden" name="loan_id" value="{{ loan.loan_id }}">
-                    <button name="action" value="approved" class="btn btn-small btn-approve">Approve</button>
-                    <button name="action" value="rejected" class="btn btn-small btn-reject">Reject</button>
-                </form>
-                {% else %}
-                    —
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<a href="{{ url_for('customer_dashboard') }}" class="btn btn-back">← Back</a>
+<h1>📋 Apply for Loan</h1>
+
+{% if frozen %}
+<div class="frozen-notice">
+    <h2>🔒 Account Frozen</h2>
+    <p>Your account has been frozen. You cannot apply for a loan.</p>
+    <p><strong>Reason:</strong> {{ reason }}</p>
+    <p>Please visit your branch for assistance.</p>
+</div>
+{% else %}
+<form method="POST" class="form-card">
+    <div class="form-group">
+        <label>Loan Type</label>
+        <select name="loan_type" required>
+            <option value="">-- Select Loan Type --</option>
+            <option value="Home Loan">Home Loan (8.5%)</option>
+            <option value="Personal Loan">Personal Loan (12.0%)</option>
+            <option value="Education Loan">Education Loan (7.0%)</option>
+            <option value="Vehicle Loan">Vehicle Loan (9.5%)</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>Loan Amount (₹)</label>
+        <input type="number" name="amount" step="0.01" min="1000" required placeholder="Minimum ₹1000">
+    </div>
+    <button type="submit" class="btn btn-primary">Submit Application</button>
+</form>
+{% endif %}
 {% endblock %}

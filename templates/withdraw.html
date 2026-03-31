@@ -3,7 +3,9 @@
 {% block content %}
 <a href="{{ url_for('customer_dashboard') }}" class="btn btn-back">← Back</a>
 <h1>📤 Withdraw Money</h1>
-<form method="POST" class="form-card">
+<form method="POST" class="form-card" id="withdraw-form"
+      action="{{ url_for('withdraw_ajax') }}"
+      onsubmit="handleTransaction(event, 'withdraw-form', 'withdrawal')">
     <div class="form-group">
         <label>Select Account</label>
         <select name="account_number" required>

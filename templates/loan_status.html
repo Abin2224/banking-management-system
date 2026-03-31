@@ -11,7 +11,10 @@
             <th>Type</th>
             <th>Amount</th>
             <th>Interest Rate</th>
+            <th>Duration</th>
             <th>Status</th>
+            <th>Payment</th>
+            <th>Action</th>
         </tr>
     </thead>
     <tbody>
@@ -21,6 +24,7 @@
             <td>{{ loan.loan_type }}</td>
             <td>₹{{ "%.2f"|format(loan.amount) }}</td>
             <td>{{ loan.interest_rate }}%</td>
+            <td>{{ loan.duration_years }} year(s)</td>
             <td>
                 {% if loan.status == 'approved' %}
                     <span class="status-active">✅ Approved</span>
@@ -28,6 +32,24 @@
                     <span class="status-frozen">❌ Rejected</span>
                 {% else %}
                     <span class="status-pending">⏳ Pending</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if loan.paid_status == 'paid' %}
+                    <span class="status-active">✅ Paid</span>
+                {% elif loan.status == 'approved' %}
+                    <span class="status-pending">⏳ Unpaid</span>
+                {% else %}
+                    —
+                {% endif %}
+            </td>
+            <td>
+                {% if loan.status == 'approved' and loan.paid_status == 'unpaid' %}
+                    <a href="{{ url_for('pay_loan', loan_id=loan.loan_id) }}" class="btn btn-small btn-approve">Pay Loan</a>
+                {% elif loan.paid_status == 'paid' %}
+                    <span style="color: #1f5f5b; font-weight: 600;">Completed</span>
+                {% else %}
+                    —
                 {% endif %}
             </td>
         </tr>
